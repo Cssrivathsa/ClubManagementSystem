@@ -1,0 +1,410 @@
+{% extends 'cmsapp/base.html' %} {% block title %}Admin Dashboard - Club
+Management System{% endblock %} {% block extra_css %}
+<style>
+  .dashboard-card {
+    border-left: 4px solid #007bff;
+    transition: transform 0.3s;
+  }
+  .dashboard-card:hover {
+    transform: translateY(-5px);
+  }
+  .dashboard-card.members {
+    border-left-color: #28a745;
+  }
+  .dashboard-card.leaders {
+    border-left-color: #6f42c1;
+  }
+  .dashboard-card.events {
+    border-left-color: #fd7e14;
+  }
+  .dashboard-card.messages {
+    border-left-color: #20c997;
+  }
+  .table-responsive {
+    max-height: 400px;
+    overflow-y: auto;
+  }
+</style>
+{% endblock %} {% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1>Admin Dashboard</h1>
+  <a href="{% url 'home' %}" class="btn btn-outline-primary"
+    ><i class="fas fa-arrow-left"></i> Back to Home</a
+  >
+</div>
+
+<!-- Stats Cards -->
+<div class="row mb-4">
+  <div class="col-md-4 col-xl-2 mb-3">
+    <div class="card dashboard-card shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted">Total Clubs</h6>
+            <h2 class="mb-0">{{ total_clubs }}</h2>
+          </div>
+          <div class="bg-primary rounded p-3 text-white">
+            <i class="fas fa-users-cog"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 col-xl-2 mb-3">
+    <div class="card dashboard-card members shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted">Members</h6>
+            <h2 class="mb-0">{{ total_members }}</h2>
+          </div>
+          <div class="bg-success rounded p-3 text-white">
+            <i class="fas fa-user-friends"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 col-xl-2 mb-3">
+    <div class="card dashboard-card leaders shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted">Leaders</h6>
+            <h2 class="mb-0">{{ total_leaders }}</h2>
+          </div>
+          <div class="bg-danger rounded p-3 text-white">
+            <i class="fas fa-user-tie"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 col-xl-2 mb-3">
+    <div class="card dashboard-card events shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted">Events</h6>
+            <h2 class="mb-0">{{ total_events }}</h2>
+          </div>
+          <div class="bg-warning rounded p-3 text-white">
+            <i class="fas fa-calendar-alt"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4 col-xl-2 mb-3">
+    <div class="card dashboard-card messages shadow-sm">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <h6 class="text-muted">Messages</h6>
+            <h2 class="mb-0">{{ total_messages }}</h2>
+          </div>
+          <div class="bg-info rounded p-3 text-white">
+            <i class="fas fa-comments"></i>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts -->
+<div class="row mb-4">
+  <div class="col-md-6 mb-4">
+    <div class="card shadow-sm">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">Events by Month ({{ months.0 }} - {{ months.11 }})</h5>
+      </div>
+      <div class="card-body">
+        <canvas id="eventsChart" height="250"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 mb-4">
+    <div class="card shadow-sm">
+      <div class="card-header bg-success text-white">
+        <h5 class="mb-0">User Registrations by Month</h5>
+      </div>
+      <div class="card-body">
+        <canvas id="usersChart" height="250"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Popular Clubs -->
+<div class="row mb-4">
+  <div class="col-md-6 mb-4">
+    <div class="card shadow-sm">
+      <div class="card-header bg-primary text-white">
+        <h5 class="mb-0">Popular Clubs (by Membership)</h5>
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Club Name</th>
+                <th>Members</th>
+                <th>Created By</th>
+                <th>View Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for club in popular_clubs %}
+              <tr>
+                <td>{{ club.name }}</td>
+                <td>
+                  <span class="badge bg-primary">{{ club.member_count }}</span>
+                </td>
+                <td>{{ club.created_by.username }}</td>
+                <td>
+                  <a
+                    href="{% url 'club_detail' club.id %}"
+                    class="btn btn-sm btn-outline-primary"
+                  >
+                    <i class="fas fa-eye"></i> View
+                  </a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center">No clubs found</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 mb-4">
+    <div class="card shadow-sm">
+      <div class="card-header bg-warning text-white">
+        <h5 class="mb-0">Active Clubs (by Events)</h5>
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Club Name</th>
+                <th>Events</th>
+                <th>Created By</th>
+                <th>View Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for club in active_clubs %}
+              <tr>
+                <td>{{ club.name }}</td>
+                <td>
+                  <span class="badge bg-warning text-dark"
+                    >{{ club.event_count }}</span
+                  >
+                </td>
+                <td>{{ club.created_by.username }}</td>
+                <td>
+                  <a
+                    href="{% url 'club_detail' club.id %}"
+                    class="btn btn-sm btn-outline-primary"
+                  >
+                    <i class="fas fa-eye"></i> View
+                  </a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center">No clubs found</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pending Club Approvals -->
+<div class="row mb-4">
+  <div class="col-md-12">
+    <div class="card shadow-sm">
+      <div class="card-header bg-warning text-dark">
+        <h5 class="mb-0">Pending Club Approvals</h5>
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>Club Name</th>
+                <th>Created By</th>
+                <th>Created Date</th>
+                <th>View Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for club in pending_clubs %}
+              <tr>
+                <td>{{ club.name }}</td>
+                <td>{{ club.created_by.username }}</td>
+                <td>{{ club.created_at|date:"M d, Y" }}</td>
+                <td>
+                  <div class="btn-group" role="group">
+                    <a
+                      href="{% url 'club_approval' club.id 'approve' %}"
+                      class="btn btn-sm btn-success"
+                    >
+                      <i class="fas fa-check"></i> Approve
+                    </a>
+                    <a
+                      href="{% url 'club_approval' club.id 'reject' %}"
+                      class="btn btn-sm btn-danger"
+                    >
+                      <i class="fas fa-times"></i> Reject
+                    </a>
+                    <a
+                      href="{% url 'club_detail' club.id %}"
+                      class="btn btn-sm btn-info"
+                    >
+                      <i class="fas fa-eye"></i> View
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center">
+                  No pending club approvals
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pending Join Requests -->
+<div class="row mb-4">
+  <div class="col-md-12">
+    <div class="card shadow-sm">
+      <div class="card-header bg-info text-white">
+        <h5 class="mb-0">Pending Join Requests</h5>
+      </div>
+      <div class="card-body">
+        <div class="table-responsive">
+          <table class="table table-hover">
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>Club</th>
+                <th>Message</th>
+                <th>Date</th>
+                <th>View Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for request in recent_join_requests %}
+              <tr>
+                <td>{{ request.user.username }}</td>
+                <td>{{ request.club.name }}</td>
+                <td>{{ request.message|truncatechars:50 }}</td>
+                <td>{{ request.timestamp|date:"M d, Y" }}</td>
+                <td>
+                  <div class="btn-group" role="group">
+                    <a
+                      href="{% url 'club_join_request_handle' request.id 'approve' %}"
+                      class="btn btn-sm btn-success"
+                    >
+                      <i class="fas fa-check"></i> Approve
+                    </a>
+                    <a
+                      href="{% url 'club_join_request_handle' request.id 'reject' %}"
+                      class="btn btn-sm btn-danger"
+                    >
+                      <i class="fas fa-times"></i> Reject
+                    </a>
+                  </div>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="5" class="text-center">
+                  No pending join requests
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %} {% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+  // Events Chart
+  const eventsCtx = document.getElementById('eventsChart').getContext('2d');
+  const eventsChart = new Chart(eventsCtx, {
+      type: 'bar',
+      data: {
+          labels: {{ months|safe }},
+          datasets: [{
+              label: 'Events',
+              data: {{ events_by_month }},
+              backgroundColor: 'rgba(255, 159, 64, 0.7)',
+              borderColor: 'rgba(255, 159, 64, 1)',
+              borderWidth: 1
+          }]
+      },
+      options: {
+          responsive: true,
+          scales: {
+              y: {
+                  beginAtZero: true,
+                  ticks: {
+                      stepSize: 1
+                  }
+              }
+          }
+      }
+  });
+
+  // Users Chart
+  const usersCtx = document.getElementById('usersChart').getContext('2d');
+  const usersChart = new Chart(usersCtx, {
+      type: 'line',
+      data: {
+          labels: {{ months|safe }},
+          datasets: [{
+              label: 'New Users',
+              data: {{ users_by_month }},
+              backgroundColor: 'rgba(75, 192, 192, 0.2)',
+              borderColor: 'rgba(75, 192, 192, 1)',
+              borderWidth: 2,
+              tension: 0.1
+          }]
+      },
+      options: {
+          responsive: true,
+          scales: {
+              y: {
+                  beginAtZero: true,
+                  ticks: {
+                      stepSize: 1
+                  }
+              }
+          }
+      }
+  });
+</script>
+{% endblock %}
